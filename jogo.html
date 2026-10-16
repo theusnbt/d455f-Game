@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Esteira Runner · D455f</title>
+<style>
+:root{--bg:#10141c;--panel:#1a212e;--line:#2b3547;--fg:#eef2f8;--mut:#8b97ad;--ok:#3fe08f;--bad:#ff5d6c;--acc:#ffb347}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--fg);font:16px/1.5 "Trebuchet MS","Segoe UI",sans-serif;display:flex;gap:16px;padding:16px}
+main{flex:1;min-width:0;position:relative}
+canvas{width:100%;height:auto;display:block;border-radius:10px;background:#0a0d13;border:1px solid var(--line)}
+aside{width:270px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px}
+h1{font-size:20px;margin:0}
+.conn{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:14px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--bad)}
+.dot.on{background:var(--ok)}
+.state{font-size:30px;font-weight:700;color:var(--acc)}
+.axis{display:grid;grid-template-columns:70px 1fr;align-items:center;gap:8px;font-size:14px;color:var(--mut)}
+.bar{height:10px;background:var(--bg);border-radius:5px;position:relative;border:1px solid var(--line)}
+.bar i{position:absolute;top:-1px;bottom:-1px;width:6px;border-radius:3px;background:var(--ok);left:50%;transform:translateX(-50%)}
+button{background:var(--acc);color:#1b1305;border:0;border-radius:8px;padding:10px 12px;font:inherit;font-weight:700;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button.sec{background:transparent;color:var(--fg);border:1px solid var(--line)}
+small{color:var(--mut);line-height:1.4}
+@media(max-width:820px){body{flex-direction:column}aside{width:auto}}
+</style>
+</head>
+<body>
+<main><canvas id="c" width="800" height="600"></canvas></main>
+<aside>
+  <h1>Esteira Runner</h1>
+  <div class="conn"><span class="dot" id="dot"></span><span id="conn">Procurando câmera…</span></div>
+  <div>
+    <small>Movimento detectado</small>
+    <div class="state" id="st">parado</div>
+    <small id="extra">Cadência: 0 passos/s</small>
+  </div>
+  <div class="axis"><span>X lateral</span><div class="bar"><i id="ax"></i></div></div>
+  <div class="axis"><span>Y altura</span><div class="bar"><i id="ay"></i></div></div>
+  <div class="axis"><span>Z distância</span><div class="bar"><i id="az"></i></div></div>
+  <button id="cal">Calibrar posição</button>
+  <button id="rst" class="sec">Reiniciar jogo</button>
+  <small><b>Como jogar:</b> ande ou corra para avançar, incline-se para os lados para trocar de faixa, pule sobre barreiras baixas e agache sob as altas.<br><br>
+  <b>Sem câmera (teclado):</b> ← → faixa · espaço pular · ↓ agachar · 1 parado · 2 andar · 3 correr</small>
+</aside>
+<script>
+const cv=document.getElementById('c'),g=cv.getContext('2d');
+const W=800,H=600,HOR=190,BY=520,LW=150,$=id=>document.getElementById(id);
+let inp={state:'idle',lane:0,jump:false,crouch:false,dx:0,dy:0,dz:0,cadence:0},connected=false,ws;
+const NAMES={idle:'parado',walk:'andando',run:'correndo'},SPEED={idle:0,walk:5,run:10};
+
+function connect(){
+  ws=new WebSocket('ws://localhost:8765');
+  ws.onopen=()=>{connected=true;ui()};
+  ws.onclose=()=>{connected=false;ui();setTimeout(connect,1500)};
+  ws.onmessage=e=>{try{inp=JSON.parse(e.data)}catch(_){}};
+}
+function ui(){$('dot').className='dot'+(connected?' on':'');$('conn').textContent=connected?'Câmera conectada':'Sem câmera · usando teclado'}
+connect();ui();
+$('cal').onclick=()=>{if(connected)ws.send('calibrate')};
+$('rst').onclick=()=>reset();
+
+addEventListener('keydown',e=>{
+  if(connected)return;
+  const k=e.key;
+  if(k==='ArrowLeft')inp.lane=Math.max(-1,inp.lane-1);
+  if(k==='ArrowRight')inp.lane=Math.min(1,inp.lane+1);
+  if(k===' '||k==='ArrowUp'){inp.jump=true;setTimeout(()=>inp.jump=false,300);e.preventDefault()}
+  if(k==='ArrowDown'){inp.crouch=true;e.preventDefault()}
+  if(k==='1')inp.state='idle';if(k==='2')inp.state='walk';if(k==='3')inp.state='run';
+});
+addEventListener('keyup',e=>{if(!connected&&e.key==='ArrowDown')inp.crouch=false});
+
+let obs,dist,v,lives,px,jt,lastJump,spawn,flash,over,last=performance.now();
+function reset(){obs=[];dist=0;v=0;lives=3;px=0;jt=-1;lastJump=false;spawn=6;flash=0;over=false}
+reset();
+
+const sc=d=>1/(1+d*.12), gy=d=>HOR+(BY-HOR)*sc(d), gx=(l,d)=>W/2+l*LW*sc(d);
+
+function update(dt){
+  if(over)return;
+  v+=(SPEED[inp.state]-v)*Math.min(1,dt*3);
+  dist+=v*dt;
+  px+=(inp.lane-px)*Math.min(1,dt*10);
+  if(inp.jump&&!lastJump&&jt<0)jt=0;
+  lastJump=inp.jump;
+  if(jt>=0){jt+=dt;if(jt>.7)jt=-1}
+  spawn-=v*dt;
+  if(spawn<=0){obs.push({d:40,lane:Math.floor(Math.random()*3)-1,t:['low','high','block'][Math.floor(Math.random()*3)]});spawn=8+Math.random()*6}
+  const air=jt>=0?Math.sin(Math.PI*jt/.7):0;
+  for(const o of obs){
+    o.d-=v*dt;
+    if(!o.done&&o.d<=0.2){
+      o.done=true;
+      const same=Math.abs(px-o.lane)<.6;
+      const hit=same&&((o.t==='block')||(o.t==='low'&&air<.45)||(o.t==='high'&&!inp.crouch));
+      if(hit){lives--;flash=.4;if(lives<=0)over=true}
+    }
+  }
+  obs=obs.filter(o=>o.d>-1);
+  flash=Math.max(0,flash-dt);
+}
+
+function draw(){
+  g.fillStyle='#16202e';g.fillRect(0,0,W,HOR);
+  g.fillStyle='#0e131c';g.fillRect(0,HOR,W,H-HOR);
+  g.fillStyle='#1d2638';g.beginPath();g.moveTo(W/2,HOR);g.lineTo(W/2+1.5*LW*1.7,H);g.lineTo(W/2-1.5*LW*1.7,H);g.fill();
+  g.strokeStyle='#33405a';g.lineWidth=2;
+  for(const b of[-1.5,-.5,.5,1.5]){g.beginPath();g.moveTo(W/2,HOR);g.lineTo(W/2+b*LW*1.7,H);g.stroke()}
+  g.strokeStyle='#2b3547';
+  for(let i=0;i<8;i++){const d=((i*5-dist*1)%40+40)%40,y=gy(d);g.beginPath();g.moveTo(W/2-1.5*LW*sc(d)*1.7,y);g.lineTo(W/2+1.5*LW*sc(d)*1.7,y);g.stroke()}
+  for(const o of[...obs].sort((a,b)=>b.d-a.d)){
+    const s=sc(Math.max(o.d,-.5)),x=gx(o.lane,Math.max(o.d,-.5)),y=gy(Math.max(o.d,-.5)),w=110*s;
+    if(o.t==='low'){g.fillStyle='#ff5d6c';g.fillRect(x-w/2,y-45*s,w,45*s)}
+    if(o.t==='high'){g.fillStyle='#ffb347';g.fillRect(x-w/2,y-125*s,w,40*s);g.fillStyle='#8b97ad';g.fillRect(x-w/2,y-125*s,6*s,125*s);g.fillRect(x+w/2-6*s,y-125*s,6*s,125*s)}
+    if(o.t==='block'){g.fillStyle='#7a5cff';g.fillRect(x-w/2,y-130*s,w,130*s)}
+  }
+  const air=jt>=0?Math.sin(Math.PI*jt/.7)*120:0,h=inp.crouch?60:115,x=W/2+px*LW,y=BY-air;
+  g.fillStyle='rgba(0,0,0,.4)';g.beginPath();g.ellipse(x,BY+4,34,8,0,0,7);g.fill();
+  g.fillStyle=flash>0?'#ff5d6c':'#3fe08f';g.fillRect(x-24,y-h,48,h);
+  g.fillStyle='#eef2f8';g.beginPath();g.arc(x,y-h-14,14,0,7);g.fill();
+  g.fillStyle='#eef2f8';g.font='bold 22px Trebuchet MS,sans-serif';
+  g.fillText(Math.floor(dist)+' m',20,34);g.fillText('Vidas: '+'♥'.repeat(Math.max(lives,0)),20,64);
+  if(over){g.fillStyle='rgba(10,13,19,.8)';g.fillRect(0,0,W,H);g.fillStyle='#eef2f8';g.font='bold 40px Trebuchet MS,sans-serif';g.textAlign='center';g.fillText('Fim de jogo · '+Math.floor(dist)+' m',W/2,H/2-6);g.font='20px Trebuchet MS,sans-serif';g.fillText('Clique em "Reiniciar jogo"',W/2,H/2+34);g.textAlign='left'}
+}
+
+function panel(){
+  $('st').textContent=inp.crouch?'agachado':(jt>=0?'pulando':NAMES[inp.state]||'parado');
+  $('extra').textContent='Cadência: '+(inp.cadence||0).toFixed(1)+' passos/s';
+  const m=(v,r)=>Math.max(0,Math.min(100,50+(v||0)/r*50))+'%';
+  $('ax').style.left=m(inp.dx,.5);$('ay').style.left=m(inp.dy,.4);$('az').style.left=m(inp.dz,.5);
+}
+
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);draw();panel();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
