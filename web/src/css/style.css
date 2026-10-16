@@ -1,0 +1,53 @@
+ :root {
+            --bg: #10141c;
+            --panel: #1a212e;
+            --line: #2b3547;
+            --fg: #eef2f8;
+            --mut: #8b97ad;
+            --ok: #3fe08f;
+            --bad: #ff5d6c;
+            --acc: #38ef7d;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--bg);
+            color: var(--fg);
+            font: 16px/1.5 "Trebuchet MS", "Segoe UI", sans-serif;
+            display: flex;
+            gap: 16px;
+            padding: 16px;
+        }
+        main { flex: 1; min-width: 0; position: relative; }
+        canvas {
+            width: 100%;
+            height: auto;
+            display: block;
+            border-radius: 10px;
+            background: #0a0d13;
+            border: 1px solid var(--line);
+        }
+        aside {
+            width: 290px;
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        h1 { font-size: 20px; margin: 0; }
+        .conn { display: flex; align-items: center; gap: 8px; color: var(--mut); font-size: 14px; }
+        .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--bad); }
+        .dot.on { background: var(--ok); }
+        .state { font-size: 26px; font-weight: 700; color: var(--acc); }
+        .axis { display: grid; grid-template-columns: 80px 1fr; align-items: center; gap: 8px; font-size: 14px; color: var(--mut); }
+        .bar { height: 10px; background: var(--bg); border-radius: 5px; position: relative; border: 1px solid var(--line); }
+        .bar i { position: absolute; top: -1px; bottom: -1px; width: 6px; border-radius: 3px; background: var(--ok); left: 50%; transform: translateX(-50%); }
+        button { background: var(--acc); color: #0a1a0f; border: 0; border-radius: 8px; padding: 10px 12px; font: inherit; font-weight: 700; cursor: pointer; }
+        button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+        button.sec { background: transparent; color: var(--fg); border: 1px solid var(--line); }
+        small { color: var(--mut); line-height: 1.4; }
+        @media(max-width: 820px) { body { flex-direction: column; } aside { width: auto; } }

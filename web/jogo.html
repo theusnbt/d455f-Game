@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Reabilitação Motora · D455f</title>
+    <link rel="stylesheet" href="src/css/style.css">
+    <script src="src/js/script.js"></script>
+</head>
+<body>
+
+    <main>
+        <canvas id="c" width="800" height="600"></canvas>
+    </main>
+
+    <aside>
+        <h1>Reabilitação Motora</h1>
+        <div class="conn">
+            <span class="dot" id="dot"></span>
+            <span id="conn">Procurando câmera…</span>
+        </div>
+        <div>
+            <small>Movimento corporal</small>
+            <div class="state" id="st">repouso</div>
+            <small id="extra">Atividade: 0.0</small>
+        </div>
+        <div class="axis">
+            <span>X (Tronco)</span>
+            <div class="bar"><i id="ax"></i></div>
+        </div>
+        <div class="axis">
+            <span>Y (Altura)</span>
+            <div class="bar"><i id="ay"></i></div>
+        </div>
+        <div class="axis">
+            <span>Z (Distância)</span>
+            <div class="bar"><i id="az"></i></div>
+        </div>
+        <button id="cal">Calibrar Posição</button>
+        <button id="rst" class="sec">Reiniciar Sessão</button>
+        <small>
+            <b>Como funciona:</b> O jogo adapta-se a movimentos de tronco e membros superiores/inferiores disponíveis. Incline o tronco para os lados para navegar, e use gestos verticais ou o teclado para interagir.<br><br>
+            <b>Teclado (teste):</b> ← → faixas · espaço pular/elevar · ↓ abaixar · 1 repouso · 2 leve · 3 ativo
+        </small>
+    </aside>
+</body>
+</html>
