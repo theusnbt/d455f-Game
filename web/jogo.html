@@ -3,45 +3,69 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Reabilitação Motora · D455f</title>
+    <title>Caminhada no Vale · Reabilitação</title>
     <link rel="stylesheet" href="src/css/style.css">
     <script src="src/js/script.js" defer></script>
 </head>
 <body>
 
     <main>
-        <canvas id="c" width="800" height="600"></canvas>
+        <canvas id="c" width="800" height="600" aria-label="Cenário do jogo: caminhada por uma trilha no vale"></canvas>
     </main>
 
     <aside>
-        <h1>Reabilitação Motora</h1>
+        <header>
+            <h1>Caminhada no Vale</h1>
+            <p class="sub">Reabilitação motora</p>
+        </header>
+
         <div class="conn">
             <span class="dot" id="dot"></span>
             <span id="conn">Procurando câmera…</span>
         </div>
-        <div>
-            <small>Movimento corporal</small>
-            <div class="state" id="st">repouso</div>
-            <small id="extra">Atividade: 0.0</small>
-        </div>
-        <div class="axis">
-            <span>X (Tronco)</span>
-            <div class="bar"><i id="ax"></i></div>
-        </div>
-        <div class="axis">
-            <span>Y (Altura)</span>
-            <div class="bar"><i id="ay"></i></div>
-        </div>
-        <div class="axis">
-            <span>Z (Distância)</span>
-            <div class="bar"><i id="az"></i></div>
-        </div>
-        <button id="cal">Calibrar Posição</button>
-        <button id="rst" class="sec">Reiniciar Sessão</button>
-        <small>
-            <b>Como funciona:</b> O jogo adapta-se a movimentos de tronco e membros superiores/inferiores disponíveis. Incline o tronco para os lados para navegar, e use gestos verticais ou o teclado para interagir.<br><br>
-            <b>Teclado (teste):</b> ← → faixas · espaço pular/elevar · ↓ abaixar · 1 repouso · 2 leve · 3 ativo
-        </small>
+
+        <section class="card">
+            <small>Movimento agora</small>
+            <div class="state" id="st">em repouso</div>
+            <div class="meter"><i id="act"></i></div>
+            <small id="extra">Atividade: 0.000</small>
+        </section>
+
+        <section class="stats">
+            <div><b id="sDist">0</b><span>metros</span></div>
+            <div><b id="sStars">0</b><span>estrelas</span></div>
+            <div><b id="sPass">0</b><span>desafios</span></div>
+        </section>
+
+        <section class="card axes">
+            <div class="axis"><span>X · tronco</span><div class="bar"><i id="ax"></i></div></div>
+            <div class="axis"><span>Y · altura</span><div class="bar"><i id="ay"></i></div></div>
+            <div class="axis"><span>Z · distância</span><div class="bar"><i id="az"></i></div></div>
+        </section>
+
+        <section class="card">
+            <small>Ajustes da sessão</small>
+            <label class="switch">
+                <input type="checkbox" id="optObs" checked>
+                <span class="track"></span>
+                Obstáculos (elevar e abaixar)
+            </label>
+            <fieldset class="seg">
+                <legend>Ritmo</legend>
+                <label><input type="radio" name="pace" value="0.7"><span>Calmo</span></label>
+                <label><input type="radio" name="pace" value="1" checked><span>Normal</span></label>
+            </fieldset>
+        </section>
+
+        <button id="cal">Calibrar posição</button>
+        <button id="rst" class="sec">Reiniciar sessão</button>
+
+        <details>
+            <summary>Como jogar</summary>
+            <p>Mova o corpo para caminhar. Parado, o personagem descansa — sem penalidade.</p>
+            <p><b>Incline o tronco</b> para os lados para pegar as estrelas. <b>Eleve</b> o tronco ou os braços para passar sobre troncos e <b>abaixe</b> o corpo para passar sob galhos.</p>
+            <p><b>Teclado (teste):</b> ← → faixas · espaço elevar · ↓ abaixar · 1 repouso · 2 leve · 3 ativo</p>
+        </details>
     </aside>
 </body>
 </html>

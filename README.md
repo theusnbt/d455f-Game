@@ -95,26 +95,32 @@ Se você mudar de posição, clique em **Calibrar posição** no jogo para refaz
 
 ## Como jogar
 
-O objetivo é percorrer a maior distância possível sem perder as 3 vidas.
+**Caminhada no Vale** é uma caminhada tranquila por uma trilha no campo, pensada para pacientes com dificuldade para andar ou mover partes do corpo. Não há vidas nem "fim de jogo": a sessão segue no ritmo do paciente.
 
 | Movimento real | Ação no jogo |
 |---|---|
-| Parado | O cenário para |
-| Andar | O cenário avança em velocidade moderada |
-| Correr | O cenário avança em velocidade alta |
-| Inclinar-se para a esquerda ou direita | Troca de faixa (3 faixas) |
-| Pular | Personagem salta |
-| Agachar | Personagem se abaixa |
+| Parado | O personagem descansa (sem penalidade) |
+| Movimento leve | Caminhada calma |
+| Movimento ativo | Caminhada mais rápida |
+| Inclinar o tronco para a esquerda ou direita | Troca de faixa (3 faixas) para pegar estrelas |
+| Elevar o tronco, ombros ou braços | Personagem se eleva sobre troncos |
+| Abaixar o corpo | Personagem passa sob galhos |
 
-**Obstáculos**
+**Estrelas e desafios**
 
-| Obstáculo | Cor | Como superar |
-|---|---|---|
-| Barreira baixa | Vermelho | Pular |
-| Barreira alta (suspensa) | Laranja | Agachar |
-| Bloco | Roxo | Trocar de faixa |
+| Elemento | Como pegar ou superar |
+|---|---|
+| Estrelas (fileiras de 3) | Inclinar o tronco até a faixa delas |
+| Tronco no chão | Elevar o corpo (aviso "↑ Eleve o corpo" antes de chegar) |
+| Galho suspenso | Abaixar o corpo (aviso "↓ Abaixe o corpo" antes de chegar) |
 
-Bater em um obstáculo tira uma vida. Com 0 vidas o jogo termina e você pode reiniciar pelo botão **Reiniciar jogo**.
+Os obstáculos ocupam a trilha inteira, para que o exercício seja o próprio movimento. Ao superar um obstáculo, aparece uma mensagem de incentivo; ao errar, apenas um "Quase!", sem perder nada.
+
+**Ajustes da sessão** (painel lateral, lembrados no navegador)
+- **Obstáculos:** desligue para pacientes que não conseguem elevar ou abaixar o corpo; ficam só as estrelas.
+- **Ritmo:** *Calmo* (70% da velocidade) ou *Normal*.
+
+O painel mostra metros percorridos, estrelas e desafios superados, além dos eixos X, Y e Z em tempo real. **Reiniciar sessão** zera os contadores.
 
 ### Modo teclado (sem câmera)
 
@@ -123,9 +129,9 @@ Quando o WebSocket não conecta, o jogo usa o teclado, o que é útil para testa
 | Tecla | Ação |
 |---|---|
 | ← → | Trocar de faixa |
-| Espaço ou ↑ | Pular |
-| ↓ (segurar) | Agachar |
-| 1 / 2 / 3 | Parado / Andar / Correr |
+| Espaço ou ↑ | Elevar |
+| ↓ (segurar) | Abaixar |
+| 1 / 2 / 3 | Repouso / Movimento leve / Movimento ativo |
 
 ## Os três eixos
 
