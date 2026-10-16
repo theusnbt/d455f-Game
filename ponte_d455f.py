@@ -17,6 +17,7 @@ PORT = 8765
 LIFT_M = 0.06       # Movimento vertical para cima (ex: elevar tronco/ombros/braços)
 CROUCH_M = -0.08    # Movimento vertical para baixo
 LANE_M = 0.08       # Deslocamento lateral menor para trocar de faixa
+UPPER_FRAC = 0.3    # Fração superior do corpo usada para medir o deslocamento lateral
 IDLE_ACT = 0.003
 ACTIVE_ACT = 0.015
 
@@ -42,9 +43,12 @@ def track(depth):
     rows = np.where(mask.sum(1) >= 10)[0]
     if len(rows) < 15:
         return None
-    xs = np.nonzero(mask)[1]
     z = float(np.median(d[mask]))
-    x = (xs.mean() - K.ppx) * z / K.fx
+    # x pela parte de cima do corpo (cabeça/ombros): é o que mais se desloca ao
+    # inclinar o tronco. A média do corpo todo (com cadeira e chão) quase não muda.
+    top = rows[0] + max(10, int((rows[-1] - rows[0]) * UPPER_FRAC))
+    xs = np.nonzero(mask[rows[0]:top])[1]
+    x = (float(np.median(xs)) - K.ppx) * z / K.fx
     h = (K.ppy - rows[0]) * z / K.fy
     return x, h, z
 
@@ -81,7 +85,8 @@ async def main():
                     print("Calibrado com sucesso.")
                 continue
             
-            dx, dy, dz = x - base[0], h - base[1], z - base[2]
+            # float() evita tipos NumPy (ex.: numpy.bool_), que o json não serializa
+            dx, dy, dz = float(x - base[0]), float(h - base[1]), float(z - base[2])
 
             hist.append((t, h))
             while hist and t - hist[0][0] > 1.5:
