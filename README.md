@@ -7,20 +7,21 @@ Jogo de corrida controlado pelo corpo. Uma câmera **Intel RealSense D455f**, ac
 ## Sumário
 
 1. [Visão geral](#visão-geral)
-2. [Arquitetura](#arquitetura)
-3. [Requisitos](#requisitos)
-4. [Instalação](#instalação)
-5. [Como executar](#como-executar)
-6. [Como jogar](#como-jogar)
-7. [Os três eixos](#os-três-eixos)
-8. [Detecção de movimentos](#detecção-de-movimentos)
-9. [Configuração e calibração](#configuração-e-calibração)
-10. [Protocolo de comunicação](#protocolo-de-comunicação)
-11. [Estrutura do projeto](#estrutura-do-projeto)
-12. [Solução de problemas](#solução-de-problemas)
-13. [Limitações conhecidas](#limitações-conhecidas)
-14. [Próximos passos](#próximos-passos)
-15. [Licença](#licença)
+2. [Versões da ponte: pés e abdômen](#versões-da-ponte-pés-e-abdômen)
+3. [Arquitetura](#arquitetura)
+4. [Requisitos](#requisitos)
+5. [Instalação](#instalação)
+6. [Como executar](#como-executar)
+7. [Como jogar](#como-jogar)
+8. [Os três eixos](#os-três-eixos)
+9. [Detecção de movimentos](#detecção-de-movimentos)
+10. [Configuração e calibração](#configuração-e-calibração)
+11. [Protocolo de comunicação](#protocolo-de-comunicação)
+12. [Estrutura do projeto](#estrutura-do-projeto)
+13. [Solução de problemas](#solução-de-problemas)
+14. [Limitações conhecidas](#limitações-conhecidas)
+15. [Próximos passos](#próximos-passos)
+16. [Licença](#licença)
 
 ---
 
@@ -35,6 +36,58 @@ Jogo de corrida controlado pelo corpo. Uma câmera **Intel RealSense D455f**, ac
 | Modo de teste | Teclado, quando a câmera não está conectada |
 
 A câmera fica **fixa na esteira**, então o IMU embutido (acelerômetro e giroscópio) mediria só a vibração da esteira, não o corpo do usuário. Por isso o projeto usa o **mapa de profundidade** para localizar o corpo e acompanhar sua posição nos três eixos.
+
+## Versões da ponte: pés e abdômen
+
+O jogo é o mesmo nas duas versões. Muda só a ponte, ou seja, **qual parte do corpo a câmera observa**. As duas falam o mesmo protocolo da ponte original, e o jogo adapta os avisos (por exemplo, "↑ Levante bem o pé" em vez de "↑ Eleve o corpo") pelo campo `modo` da mensagem.
+
+| | **Pés** (`ponte_pes.py`) | **Abdômen para baixo** (`ponte_abdomen.py`) |
+|---|---|---|
+| Status | **Versão principal e oficial** | **Apenas para testes** |
+| Posição da câmera | Tripé baixo (40–60 cm), a ~1 m dos pés, inclinada 30–45° para baixo | Altura do quadril (70–80 cm), a 1,5–2,5 m, quase horizontal |
+| Paciente | Sentado ou em pé | Em pé, pés afastados na largura do quadril |
+| Caminhar (leve / ativo) | Marcha no lugar: levantar os pés alternadamente | Marcha no lugar |
+| Trocar de faixa | Deslocar os pés para o lado | Deslocar o quadril para o lado |
+| Elevar (passa sobre troncos) | Levantar bem um pé (> 10 cm) | Levantar o joelho (pé > 12 cm) |
+| Abaixar (passa sob galhos) | Levar um pé à frente (> 15 cm) | Mini-agachamento (quadril desce > 7 cm) |
+| O que a câmera usa | Só pés e canelas (até 45 cm do chão) | Só o que está abaixo de 1,10 m: tronco e rosto ficam de fora |
+
+A ponte antiga, que acompanha o tronco (`ponte_d455f.py`), continua no projeto para pacientes que não movem as pernas.
+
+### Como as versões novas detectam o movimento
+
+1. **Chão.** Nos primeiros quadros, a ponte encontra o plano do chão (RANSAC) e, com ele, a altura e a inclinação da câmera. Planos inclinados, como paredes, são descartados.
+2. **Ruído do chão.** Na calibração, mede o ruído da profundidade perto dos pés e só considera "acima do chão" o que passa de 4 vezes esse ruído (entre 1,5 e 4 cm).
+3. **Postura neutra.** Com o paciente parado por ~1,5 s, guarda a posição de repouso de cada pé (e, no abdômen, do quadril e do vão entre as pernas).
+4. **Pés.** A cada quadro, separa os pontos perto do chão em pé esquerdo e direito e mede o deslocamento lateral, o avanço e a **elevação da sola** de cada um.
+5. **Passos.** Um passo conta quando o pé sobe mais de 3,5 cm e volta abaixo de 2 cm. A **cadência** (passos/s) define o estado: sem passos é repouso; abaixo de 1,4 passo/s, leve; acima, ativo.
+
+Os limites ficam no topo de cada arquivo (`LEVANTAR_ALTO`, `FRENTE_M`, `LANE_M`, `CAD_ATIVA`…) e devem ser ajustados com pacientes reais.
+
+### Executar
+
+```bash
+python ponte_pes.py                 # versão oficial, com a câmera
+python ponte_abdomen.py             # versão de teste, com a câmera
+```
+
+Opções das duas versões:
+
+| Opção | Para quê |
+|---|---|
+| `--simular` | Sem câmera: um paciente simulado repete um roteiro de 24 s (marcha, passos laterais, pé alto, pé à frente ou agachamento). Serve para testar o jogo. |
+| `--debug` | Mostra no terminal, duas vezes por segundo, a altura de cada pé, os passos, a cadência e os comandos |
+| `--gravar sessao.bag` | Grava a profundidade da câmera num arquivo `.bag` |
+| `--bag sessao.bag` | Reproduz uma gravação em vez de usar a câmera, para ajustar a detecção sem ninguém na frente da câmera |
+
+### Testes
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+Os testes usam a câmera simulada (`simulador.py`) e verificam o chão, a altura de cada pé, as trocas de faixa, elevar, abaixar, a contagem de passos e se toda mensagem é um JSON válido.
 
 ## Arquitetura
 
@@ -71,20 +124,20 @@ O navegador não acessa a RealSense diretamente. Por isso o script Python faz a 
 # 1. Clone ou copie a pasta do projeto
 cd esteira-runner
 
-# 2. (Opcional) Crie um ambiente virtual
-python -m venv .venv
+# 2. Crie e ative um ambiente virtual
+python3 -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 
 # 3. Instale as dependências
-pip install pyrealsense2 numpy websockets
+pip install -r requirements.txt
 ```
 
 ## Como executar
 
 1. **Posicione a câmera.** Ela deve ficar fixa, voltada para o usuário, com o corpo inteiro (da cabeça aos quadris, no mínimo) no campo de visão, a 1,0 m a 3,0 m de distância.
-2. **Inicie a ponte:**
+2. **Inicie a ponte** (veja [Versões da ponte](#versões-da-ponte-pés-e-abdômen)):
    ```bash
-   python ponte_d455f.py
+   python ponte_pes.py
    ```
    O terminal mostrará `Ponte ativa em ws://localhost:8765`.
 3. **Calibre.** Suba na esteira, fique em pé, parado e na posição neutra, e aguarde cerca de 1,5 s até aparecer `Calibrado.`
@@ -214,6 +267,16 @@ Os valores são **pontos de partida**. Ajuste-os conforme o usuário e a esteira
 | `dx`, `dy`, `dz` | float | Deslocamento em metros nos eixos X, Y e Z em relação à calibração |
 | `cadence` | float | Passos por segundo estimados |
 
+As pontes novas (pés e abdômen) usam `state` com os valores `idle`, `gentle` e `active` e acrescentam campos que o jogo ignora, mas que servem para o painel e para análise:
+
+| Campo | Descrição |
+|---|---|
+| `modo` | `pes` ou `abdomen` (o jogo usa para escolher os avisos) |
+| `cadencia` | Passos por segundo nos últimos 2,5 s |
+| `passos` | Total de passos de cada pé desde a calibração: `{"esq": 12, "dir": 11}` |
+| `pes` | Para cada pé: `dx` (lateral), `frente` (avanço) e `altura` (elevação da sola), em metros |
+| `agachamento` | Só no abdômen: quanto o quadril desceu, em metros |
+
 **Jogo → ponte:** a string `"calibrate"` reinicia a calibração.
 
 Qualquer cliente WebSocket pode consumir esse fluxo, então a ponte também serve para outros jogos ou aplicações.
@@ -221,10 +284,19 @@ Qualquer cliente WebSocket pode consumir esse fluxo, então a ponte também serv
 ## Estrutura do projeto
 
 ```
-esteira-runner/
-├── jogo.html          # Jogo, interface e painel (HTML + CSS + JS em um arquivo)
-├── ponte_d455f.py     # Leitura da D455f, detecção e servidor WebSocket
-└── README.md          # Esta documentação
+d455f-Game/
+├── ponte_pes.py         # Ponte OFICIAL: movimento dos pés
+├── ponte_abdomen.py     # Ponte de TESTE: do abdômen para baixo
+├── ponte_d455f.py       # Ponte original: movimento do tronco
+├── nucleo_d455f.py      # Comum às pontes novas: câmera, chão, pés, passos e WebSocket
+├── simulador.py         # Câmera simulada (--simular e testes)
+├── tests/               # Testes da detecção (pytest)
+├── web/
+│   ├── jogo.html        # Jogo e painel lateral
+│   └── src/             # CSS e JavaScript do jogo
+├── requirements.txt     # Dependências da ponte
+├── requirements-dev.txt # + dependências de teste
+└── README.md
 ```
 
 ## Solução de problemas

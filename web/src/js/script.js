@@ -11,6 +11,29 @@ const $ = id => document.getElementById(id);
 let inp = { state: 'idle', lane: 0, jump: false, crouch: false, dx: 0, dy: 0, dz: 0, activity: 0 };
 let connected = false, ws;
 const NAMES = { idle: 'em repouso', gentle: 'movimento leve', active: 'movimento ativo' };
+
+// Textos de cada modo da ponte (campo "modo" da mensagem). Sem o campo, vale o tronco.
+const TEXTOS = {
+    tronco: {
+        elevar: '↑ Eleve o corpo', abaixar: '↓ Abaixe o corpo',
+        quaseElevar: 'Quase! Eleve o corpo', quaseAbaixar: 'Quase! Abaixe o corpo',
+        elevado: 'elevação', abaixado: 'abaixado', eixoX: 'X · tronco',
+        ajuda: '<b>Incline o tronco</b> para os lados para pegar as estrelas. <b>Eleve</b> o tronco ou os braços para passar sobre troncos e <b>abaixe</b> o corpo para passar sob galhos.',
+    },
+    pes: {
+        elevar: '↑ Levante bem o pé', abaixar: '↓ Leve o pé à frente',
+        quaseElevar: 'Quase! Levante mais o pé', quaseAbaixar: 'Quase! Leve o pé à frente',
+        elevado: 'pé levantado', abaixado: 'pé à frente', eixoX: 'X · pés',
+        ajuda: '<b>Marche no lugar</b> para caminhar. <b>Desloque os pés</b> para os lados para pegar as estrelas. <b>Levante bem um pé</b> para passar sobre troncos e <b>leve um pé à frente</b> para passar sob galhos.',
+    },
+    abdomen: {
+        elevar: '↑ Levante o joelho', abaixar: '↓ Agache um pouco',
+        quaseElevar: 'Quase! Levante mais o joelho', quaseAbaixar: 'Quase! Agache um pouco',
+        elevado: 'joelho levantado', abaixado: 'agachado', eixoX: 'X · quadril',
+        ajuda: '<b>Marche no lugar</b> para caminhar. <b>Desloque o quadril</b> para os lados para pegar as estrelas. <b>Levante o joelho</b> para passar sobre troncos e <b>agache um pouco</b> para passar sob galhos.',
+    },
+};
+const texto = () => TEXTOS[inp.modo] || TEXTOS.tronco;
 const SPEED = { idle: 0, gentle: 3, active: 5 };
 const PRAISE = ['Muito bem!', 'Ótimo!', 'Isso aí!', 'Excelente!'];
 const FLOWER = ['#f4a6c0', '#ffd166', '#ffffff', '#b79ced', '#ff9f80'];
@@ -158,7 +181,7 @@ function update(dt) {
             if (o.d < -0.9) {
                 o.done = true;
                 if (o.ok) { passed++; say(PRAISE[Math.floor(Math.random() * PRAISE.length)]); }
-                else { hitT = 0.8; say(o.type === 'log' ? 'Quase! Eleve o corpo' : 'Quase! Abaixe o corpo'); }
+                else { hitT = 0.8; say(o.type === 'log' ? texto().quaseElevar : texto().quaseAbaixar); }
             }
         }
     }
@@ -387,7 +410,7 @@ function drawLog(o, y, s) {
     g.fillStyle = '#ddb07a';
     ell(R - h * 0.3, y - h / 2, h * 0.32, h / 2); g.fill();
     g.strokeStyle = '#a97a48'; ell(R - h * 0.3, y - h / 2, h * 0.17, h * 0.27); g.stroke();
-    if (o.d > 0 && o.d < 16) hint('↑ Eleve o corpo', (L + R) / 2, y - h - 14 * s, s);
+    if (o.d > 0 && o.d < 16) hint(texto().elevar, (L + R) / 2, y - h - 14 * s, s);
 }
 
 function drawBranch(o, y, s) {
@@ -404,7 +427,7 @@ function drawBranch(o, y, s) {
         circ(x, y - 132 * s - (i % 2) * 6 * s, 20 * s); g.fill();
     }
     for (const x of [L, R]) { g.fillStyle = '#6db857'; circ(x, y - 158 * s, 30 * s); g.fill(); }
-    if (o.d > 0 && o.d < 16) hint('↓ Abaixe o corpo', (L + R) / 2, y - 170 * s, s);
+    if (o.d > 0 && o.d < 16) hint(texto().abaixar, (L + R) / 2, y - 170 * s, s);
 }
 
 function drawObject(o) {
@@ -527,9 +550,16 @@ function draw(dt) {
 
 // ---------- Painel lateral ----------
 
+let modoMostrado = null;
+
 function updatePanel() {
-    const air = jt >= 0;
-    $('st').textContent = inp.crouch ? 'abaixado' : air ? 'elevação' : NAMES[inp.state] || 'em repouso';
+    const air = jt >= 0, tx = texto();
+    if (modoMostrado !== tx) {
+        modoMostrado = tx;
+        $('eixoX').textContent = tx.eixoX;
+        $('ajuda').innerHTML = tx.ajuda;
+    }
+    $('st').textContent = inp.crouch ? tx.abaixado : air ? tx.elevado : NAMES[inp.state] || 'em repouso';
     $('act').style.width = Math.min(100, (inp.activity || 0) / 0.03 * 100) + '%';
     $('extra').textContent = 'Atividade: ' + (inp.activity || 0).toFixed(3);
     $('sDist').textContent = Math.floor(dist);
