@@ -1,5 +1,5 @@
 const cv = document.getElementById('c'), g = cv.getContext('2d');
-const W = 800, H = 600, HOR = 230, BY = 530, LW = 140, FAR = 45;
+const W = 800, H = 600, HOR = 230, BY = 468, LW = 140, FAR = 35;
 const dpr = Math.min(2, window.devicePixelRatio || 1);
 cv.width = W * dpr; cv.height = H * dpr;
 g.scale(dpr, dpr);
@@ -8,32 +8,15 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FONT = '"Segoe UI", Ubuntu, "Noto Sans", sans-serif';
 const $ = id => document.getElementById(id);
 
-let inp = { state: 'idle', lane: 0, jump: false, crouch: false, dx: 0, dy: 0, dz: 0, activity: 0 };
-let connected = false, ws;
+// Mensagem da ponte (ou do teclado). Ver "Protocolo" no README.
+const REPOUSO = { state: 'idle', lane: 0, jump: false, crouch: false, dx: 0, dy: 0, dz: 0 };
+let inp = { ...REPOUSO }, calib = null, connected = false, ws;
 const NAMES = { idle: 'em repouso', gentle: 'movimento leve', active: 'movimento ativo' };
-
-// Textos de cada modo da ponte (campo "modo" da mensagem). Sem o campo, vale o tronco.
-const TEXTOS = {
-    tronco: {
-        elevar: '↑ Eleve o corpo', abaixar: '↓ Abaixe o corpo',
-        quaseElevar: 'Quase! Eleve o corpo', quaseAbaixar: 'Quase! Abaixe o corpo',
-        elevado: 'elevação', abaixado: 'abaixado', eixoX: 'X · tronco',
-        ajuda: '<b>Incline o tronco</b> para os lados para pegar as estrelas. <b>Eleve</b> o tronco ou os braços para passar sobre troncos e <b>abaixe</b> o corpo para passar sob galhos.',
-    },
-    pes: {
-        elevar: '↑ Levante bem o pé', abaixar: '↓ Leve o pé à frente',
-        quaseElevar: 'Quase! Levante mais o pé', quaseAbaixar: 'Quase! Leve o pé à frente',
-        elevado: 'pé levantado', abaixado: 'pé à frente', eixoX: 'X · pés',
-        ajuda: '<b>Marche no lugar</b> para caminhar. <b>Desloque os pés</b> para os lados para pegar as estrelas. <b>Levante bem um pé</b> para passar sobre troncos e <b>leve um pé à frente</b> para passar sob galhos.',
-    },
-    abdomen: {
-        elevar: '↑ Levante o joelho', abaixar: '↓ Agache um pouco',
-        quaseElevar: 'Quase! Levante mais o joelho', quaseAbaixar: 'Quase! Agache um pouco',
-        elevado: 'joelho levantado', abaixado: 'agachado', eixoX: 'X · quadril',
-        ajuda: '<b>Marche no lugar</b> para caminhar. <b>Desloque o quadril</b> para os lados para pegar as estrelas. <b>Levante o joelho</b> para passar sobre troncos e <b>agache um pouco</b> para passar sob galhos.',
-    },
+const MARCADORES = { pe_esq: 'pé esquerdo', pe_dir: 'pé direito', eias_esq: 'quadril esquerdo', eias_dir: 'quadril direito' };
+const TXT = {
+    elevar: '↑ Levante bem o joelho', abaixar: '↓ Agache um pouco',
+    quaseElevar: 'Quase! Levante mais o joelho', quaseAbaixar: 'Quase! Agache um pouco',
 };
-const texto = () => TEXTOS[inp.modo] || TEXTOS.tronco;
 const SPEED = { idle: 0, gentle: 3, active: 5 };
 const PRAISE = ['Muito bem!', 'Ótimo!', 'Isso aí!', 'Excelente!'];
 const FLOWER = ['#f4a6c0', '#ffd166', '#ffffff', '#b79ced', '#ff9f80'];
@@ -46,8 +29,13 @@ const saveOpts = () => { try { localStorage.setItem('opts', JSON.stringify(opts)
 function connect() {
     ws = new WebSocket('ws://localhost:8765');
     ws.onopen = () => { connected = true; updateUI(); };
-    ws.onclose = () => { connected = false; updateUI(); setTimeout(connect, 1500); };
-    ws.onmessage = e => { try { inp = JSON.parse(e.data); } catch (_) {} };
+    ws.onclose = () => { connected = false; calib = null; inp = { ...REPOUSO }; updateUI(); setTimeout(connect, 1500); };
+    ws.onmessage = e => {
+        let m;
+        try { m = JSON.parse(e.data); } catch (_) { return; }
+        if (m.fase === 'calibrando') { calib = m; inp = { ...REPOUSO }; }
+        else { calib = null; inp = m; }
+    };
 }
 
 function updateUI() {
@@ -143,7 +131,7 @@ function update(dt) {
     if (jt >= 0) { jt += dt; if (jt > 0.9) jt = -1; }
     const air = jt >= 0 ? Math.sin(Math.PI * jt / 0.9) : 0;
 
-    // Fileira de 3 estrelas numa faixa diferente da anterior: incentiva inclinar o tronco
+    // Fileira de 3 estrelas numa faixa diferente da anterior: incentiva deslocar a pelve
     spawnStar -= step;
     if (spawnStar <= 0) {
         const opts3 = [-1, 0, 1].filter(l => l !== lastLane);
@@ -181,7 +169,7 @@ function update(dt) {
             if (o.d < -0.9) {
                 o.done = true;
                 if (o.ok) { passed++; say(PRAISE[Math.floor(Math.random() * PRAISE.length)]); }
-                else { hitT = 0.8; say(o.type === 'log' ? texto().quaseElevar : texto().quaseAbaixar); }
+                else { hitT = 0.8; say(o.type === 'log' ? TXT.quaseElevar : TXT.quaseAbaixar); }
             }
         }
     }
@@ -410,7 +398,7 @@ function drawLog(o, y, s) {
     g.fillStyle = '#ddb07a';
     ell(R - h * 0.3, y - h / 2, h * 0.32, h / 2); g.fill();
     g.strokeStyle = '#a97a48'; ell(R - h * 0.3, y - h / 2, h * 0.17, h * 0.27); g.stroke();
-    if (o.d > 0 && o.d < 16) hint(texto().elevar, (L + R) / 2, y - h - 14 * s, s);
+    if (o.d > 0 && o.d < 16) hint(TXT.elevar, (L + R) / 2, y - h - 14 * s, s);
 }
 
 function drawBranch(o, y, s) {
@@ -427,7 +415,7 @@ function drawBranch(o, y, s) {
         circ(x, y - 132 * s - (i % 2) * 6 * s, 20 * s); g.fill();
     }
     for (const x of [L, R]) { g.fillStyle = '#6db857'; circ(x, y - 158 * s, 30 * s); g.fill(); }
-    if (o.d > 0 && o.d < 16) hint(texto().abaixar, (L + R) / 2, y - 170 * s, s);
+    if (o.d > 0 && o.d < 16) hint(TXT.abaixar, (L + R) / 2, y - 170 * s, s);
 }
 
 function drawObject(o) {
@@ -505,8 +493,14 @@ function drawHud() {
     g.fillStyle = '#24413a';
     g.fillText(Math.floor(dist) + ' m', 128, 51);
 
-    if (inp.state === 'idle' && v < 0.15) {
-        banner(dist < 1 ? 'Mova o corpo para começar a caminhada' : 'Descansando · continue quando quiser', 104);
+    const perdidos = Object.keys(MARCADORES).filter(n => inp.visiveis && !inp.visiveis[n]);
+    if (calib) {
+        banner(`Calibrando · fique parado na posição neutra  ${Math.round(calib.progresso * 100)}%`, 104);
+        if (calib.aviso) banner(calib.aviso, 162);
+    } else if (perdidos.length) {
+        banner('Marcador não visto: ' + perdidos.map(n => MARCADORES[n]).join(', '), 104);
+    } else if (inp.state === 'idle' && v < 0.15) {
+        banner(dist < 1 ? 'Marche no lugar para começar a caminhada' : 'Descansando · continue quando quiser', 104);
     }
 
     for (const p of sparks) {
@@ -550,25 +544,23 @@ function draw(dt) {
 
 // ---------- Painel lateral ----------
 
-let modoMostrado = null;
+const marcas = Object.keys(MARCADORES).map(n => [n, $('m_' + n)]);
 
 function updatePanel() {
-    const air = jt >= 0, tx = texto();
-    if (modoMostrado !== tx) {
-        modoMostrado = tx;
-        $('eixoX').textContent = tx.eixoX;
-        $('ajuda').innerHTML = tx.ajuda;
-    }
-    $('st').textContent = inp.crouch ? tx.abaixado : air ? tx.elevado : NAMES[inp.state] || 'em repouso';
-    $('act').style.width = Math.min(100, (inp.activity || 0) / 0.03 * 100) + '%';
-    $('extra').textContent = 'Atividade: ' + (inp.activity || 0).toFixed(3);
+    const cad = inp.cadencia || 0, passos = inp.passos ? inp.passos.esq + inp.passos.dir : 0;
+    $('st').textContent = calib ? 'calibrando' : inp.crouch ? 'agachado' : jt >= 0 ? 'joelho alto' : NAMES[inp.state] || 'em repouso';
+    $('act').style.width = Math.min(100, cad / 2.5 * 100) + '%';
+    $('extra').textContent = `Cadência: ${cad.toFixed(1)} passos/s · ${passos} passos`;
     $('sDist').textContent = Math.floor(dist);
     $('sStars').textContent = stars;
     $('sPass').textContent = passed;
-    const m = (v, r) => Math.max(0, Math.min(100, 50 + (v || 0) / r * 50)) + '%';
-    $('ax').style.left = m(inp.dx, 0.4);
-    $('ay').style.left = m(inp.dy, 0.3);
-    $('az').style.left = m(inp.dz, 0.4);
+    for (const [n, el] of marcas) el.classList.toggle('on', !!(inp.visiveis && inp.visiveis[n]));
+    // Posição do marcador na barra: o centro é a postura de repouso
+    const bar = (id, v, r) => { $(id).style.left = Math.max(0, Math.min(100, 50 + (v || 0) / r * 50)) + '%'; };
+    bar('ax', inp.dx, 0.15);
+    bar('ay', inp.dy, 0.15);
+    bar('aPe', inp.pes && inp.pes.esq.altura, 0.2);
+    bar('aPd', inp.pes && inp.pes.dir.altura, 0.2);
 }
 
 function loop(t) {

@@ -1,4 +1,5 @@
 # Ponte D455f -> jogo
 pyrealsense2==2.59.1.11053
 numpy==2.5.4
+opencv-python==4.13.0.92
 websockets==17.3

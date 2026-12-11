@@ -28,7 +28,17 @@
             <small>Movimento agora</small>
             <div class="state" id="st">em repouso</div>
             <div class="meter"><i id="act"></i></div>
-            <small id="extra">Atividade: 0.000</small>
+            <small id="extra">Cadência: 0.0 passos/s · 0 passos</small>
+        </section>
+
+        <section class="card">
+            <small>Marcadores vistos pela câmera</small>
+            <div class="marks">
+                <span id="m_eias_esq">Quadril E</span>
+                <span id="m_eias_dir">Quadril D</span>
+                <span id="m_pe_esq">Pé E</span>
+                <span id="m_pe_dir">Pé D</span>
+            </div>
         </section>
 
         <section class="stats">
@@ -38,9 +48,10 @@
         </section>
 
         <section class="card axes">
-            <div class="axis"><span id="eixoX">X · tronco</span><div class="bar"><i id="ax"></i></div></div>
-            <div class="axis"><span>Y · altura</span><div class="bar"><i id="ay"></i></div></div>
-            <div class="axis"><span>Z · distância</span><div class="bar"><i id="az"></i></div></div>
+            <div class="axis"><span>Pelve ↔</span><div class="bar"><i id="ax"></i></div></div>
+            <div class="axis"><span>Pelve ↕</span><div class="bar"><i id="ay"></i></div></div>
+            <div class="axis"><span>Pé E ↑</span><div class="bar"><i id="aPe"></i></div></div>
+            <div class="axis"><span>Pé D ↑</span><div class="bar"><i id="aPd"></i></div></div>
         </section>
 
         <section class="card">
@@ -62,8 +73,8 @@
 
         <details>
             <summary>Como jogar</summary>
-            <p>Mova o corpo para caminhar. Parado, o personagem descansa — sem penalidade.</p>
-            <p id="ajuda"><b>Incline o tronco</b> para os lados para pegar as estrelas. <b>Eleve</b> o tronco ou os braços para passar sobre troncos e <b>abaixe</b> o corpo para passar sob galhos.</p>
+            <p><b>Marche no lugar</b> para caminhar. Parado, o personagem descansa — sem penalidade.</p>
+            <p><b>Desloque o quadril</b> para os lados para pegar as estrelas. <b>Levante bem o joelho</b> para passar sobre troncos e <b>agache um pouco</b> para passar sob galhos.</p>
             <p><b>Teclado (teste):</b> ← → faixas · espaço elevar · ↓ abaixar · 1 repouso · 2 leve · 3 ativo</p>
         </details>
     </aside>
